@@ -72,6 +72,12 @@ def parse_arguments():
         default=[],
         help="Path to a file to attach to the initial user message (repeatable)",
     )
+    parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=None,
+        help="Override the workspace root for file tools (default: WareHouse/<session>/code_workspace)",
+    )
     return parser.parse_args()
 
 def main() -> None:
@@ -107,6 +113,8 @@ def main() -> None:
         vars=design.vars,
     )
     graph_context = GraphContext(config=graph_config)
+    if args.workspace:
+        graph_context.workspace_override = args.workspace
 
     task_input = build_task_input_payload(
         graph_context,

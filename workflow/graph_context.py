@@ -58,6 +58,9 @@ class GraphContext:
         # Cycle support
         self.has_cycles: bool = False
         self.cycle_execution_order: List[Dict[str, Any]] = []
+
+        # Optional workspace override for file tools
+        self.workspace_override: Any = None
         
         # Output directory
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S")

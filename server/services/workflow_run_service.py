@@ -18,7 +18,7 @@ from server.services.session_execution import SessionExecutionController
 from server.services.session_store import SessionStatus, WorkflowSessionStore
 from server.services.websocket_executor import WebSocketGraphExecutor
 from server.services.workflow_storage import validate_workflow_filename
-from server.settings import WARE_HOUSE_DIR, YAML_DIR
+from server.settings import DEFAULT_WORKSPACE, WARE_HOUSE_DIR, YAML_DIR
 
 
 class WorkflowRunService:
@@ -62,6 +62,7 @@ class WorkflowRunService:
         *,
         attachments: Optional[List[str]] = None,
         log_level: Optional[LogLevel] = None,
+        workspace: Optional[str] = None,
     ) -> None:
         normalized_yaml_name = (yaml_file or "").strip()
         try:
@@ -99,6 +100,7 @@ class WorkflowRunService:
                 websocket_manager,
                 attachments,
                 log_level,
+                workspace=workspace,
             )
         except ValidationError as exc:
             self.logger.error(str(exc))
@@ -141,6 +143,8 @@ class WorkflowRunService:
         websocket_manager,
         attachments: List[str],
         log_level: LogLevel,
+        *,
+        workspace: Optional[str] = None,
     ) -> None:
         session = self.session_store.get_session(session_id)
         cancel_event = session.cancel_event if session else None
@@ -157,6 +161,9 @@ class WorkflowRunService:
                 graph_config.log_level = log_level
                 graph_config.definition.log_level = log_level
             graph_context = GraphContext(config=graph_config)
+            effective_workspace = workspace or DEFAULT_WORKSPACE
+            if effective_workspace:
+                graph_context.workspace_override = effective_workspace
 
             executor = WebSocketGraphExecutor(
                 graph_context,

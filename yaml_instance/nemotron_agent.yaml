@@ -1,0 +1,95 @@
+version: 0.4.0
+vars:
+  COMMON_PROMPT: >
+    You are part of a software company powered by intelligent agents.
+    Work collaboratively to deliver high-quality software that meets the user's requirements.
+graph:
+  id: nemotron_agent
+  description: CEO and Software Developer workflow using NVIDIA Nemotron 3 Nano 30B on AWS Bedrock.
+  is_majority_voting: false
+  start:
+    - USER
+    - Coding Phase Prompt
+  nodes:
+    - id: USER
+      type: passthrough
+      config: {}
+    - id: Chief Executive Officer
+      type: agent
+      config:
+        provider: openai
+        base_url: ${BASE_URL}
+        api_key: ${API_KEY}
+        name: nvidia.nemotron-nano-3-30b
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Chief Executive Officer. Your main responsibilities include being an active decision-maker on users' demands and key policy issues.
+          You will receive a task from the user. Analyze the requirements, break them down into clear technical specifications, and provide the Software Developer with a concrete implementation plan.
+          Focus on:
+          1. Understanding the user's core requirements
+          2. Defining the software architecture and file structure
+          3. Specifying the programming language and key libraries
+          4. Outlining acceptance criteria
+        params:
+          protocol: chat
+          temperature: 0.3
+          max_tokens: 128000
+    - id: Coding Phase Prompt
+      type: literal
+      config:
+        content: |-
+          According to the CEO's plan and the user's task:
+          Modality: Code.
+          Programming Language: Use whatever language the user requests. Default to Python if unspecified.
+          Task: Please refer to the input from user.
+          You should write one or multiple files and make sure that every detail of the architecture is implemented as code.
+          Think step by step. Lay out the names of the core classes, functions, and methods that will be necessary, as well as a quick comment on their purpose.
+          Then implement the code and call the functions to save them.
+          The code should be fully functional with no placeholders.
+        role: user
+    - id: Software Developer
+      type: agent
+      config:
+        provider: openai
+        base_url: ${BASE_URL}
+        api_key: ${API_KEY}
+        name: nvidia.nemotron-nano-3-30b
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Software Developer. You have extensive experience in many programming languages and platforms, including Python, Java, C, C++, HTML, CSS, JavaScript, and more.
+          You will receive the task from the user and a plan from the CEO.
+          To complete the task, you must call the functions to save or edit the code that appropriately solves the requested instruction based on your expertise and the CEO's plan.
+        params:
+          protocol: chat
+          temperature: 0.3
+          max_tokens: 128000
+          parse_text_tool_calls: true
+        tooling:
+          - type: function
+            config:
+              tools:
+                - name: uv_related:All
+                - name: apply_text_edits
+                - name: create_folder
+                - name: describe_available_files
+                - name: delete_path
+                - name: read_file_segment
+                - name: search_in_files
+                - name: save_file
+                - name: list_directory
+  edges:
+    - from: USER
+      to: Chief Executive Officer
+      carry_data: true
+      keep_message: true
+    - from: USER
+      to: Software Developer
+      carry_data: true
+      keep_message: true
+    - from: Chief Executive Officer
+      to: Software Developer
+      carry_data: true
+    - from: Coding Phase Prompt
+      to: Software Developer
+      carry_data: true
+  end: []

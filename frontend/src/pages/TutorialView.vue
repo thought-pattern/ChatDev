@@ -7,7 +7,6 @@ import markdownItAnchor from 'markdown-it-anchor'
 const route = useRoute()
 
 const renderedContent = ref('')
-const currentLang = ref('en') // 'zh' for Chinese, 'en' for English
 const markdownBody = ref(null)
 const md = new MarkdownIt({
   html: true,
@@ -25,11 +24,11 @@ md.use(markdownItAnchor, {
     s
       .trim()
       .toLowerCase()
-      .replace(/[^a-z0-9\u4e00-\u9fa5\s-]/g, '')
+      .replace(/[^a-z0-9\s-]/g, '')
       .replace(/\s+/g, '-')
 })
 
-const getTutorialFile = () => (currentLang.value === 'en' ? '/tutorial-en.md' : '/tutorial-zh.md')
+const getTutorialFile = () => '/tutorial-en.md'
 
 const scrollToHash = () => {
   // Wait for DOM to update, then scroll to hash if present
@@ -100,13 +99,6 @@ const loadTutorial = async () => {
   }
 }
 
-const switchLang = (lang) => {
-  if (currentLang.value !== lang) {
-    currentLang.value = lang
-    loadTutorial()
-  }
-}
-
 onMounted(() => {
   loadTutorial()
 })
@@ -114,10 +106,6 @@ onMounted(() => {
 
 <template>
   <div class="tutorial-view">
-    <div class="lang-switch">
-      <button :class="{ active: currentLang === 'zh' }" @click="switchLang('zh')">中文</button>
-      <button :class="{ active: currentLang === 'en' }" @click="switchLang('en')">English</button>
-    </div>
     <div ref="markdownBody" class="markdown-body" v-html="renderedContent"></div>
   </div>
 </template>
@@ -139,34 +127,6 @@ onMounted(() => {
   border: 1.5px solid #00eaff33;
   transition: box-shadow 0.3s;
   scroll-behavior: smooth;
-}
-
-.lang-switch {
-  position: absolute;
-  top: 80px; /* Move down from 32px to 80px */
-  right: 48px;
-  z-index: 10;
-  display: flex;
-  gap: 12px;
-}
-.lang-switch button {
-  background: linear-gradient(90deg, #232526 60%, #00eaff22 100%);
-  color: #00eaff;
-  border: 1.5px solid #00eaff33;
-  border-radius: 8px;
-  padding: 6px 18px;
-  font-size: 1em;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background 0.2s, color 0.2s, border 0.2s, box-shadow 0.2s;
-  box-shadow: 0 2px 8px #00eaff11;
-}
-.lang-switch button.active,
-.lang-switch button:hover {
-  background: linear-gradient(90deg, #00eaff 0%, #232526 100%);
-  color: #fff;
-  border: 1.5px solid #00eaff;
-  box-shadow: 0 0 12px #00eaff44;
 }
 
 :deep(.markdown-body) {

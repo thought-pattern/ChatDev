@@ -33,6 +33,7 @@ from runtime.node.agent.memory.memory_base import (
 )
 from runtime.node.agent import ThinkingPayload
 from runtime.node.agent import ModelProvider, ProviderRegistry, ModelResponse
+from runtime.node.executor.text_tool_call_parser import parse_text_tool_calls
 from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_random_exponential
 
 
@@ -79,6 +80,7 @@ class AgentNodeExecutor(NodeExecutor):
             else:
                 conversation = self._prepare_message_conversation(node, inputs)
             call_options = self._prepare_call_options(node)
+            text_tool_parsing = bool(call_options.pop("parse_text_tool_calls", False))
             tool_specs = self.tool_manager.get_tool_specs(agent_config.tooling)
 
             agent_invoker = self._build_agent_invoker(
@@ -118,6 +120,8 @@ class AgentNodeExecutor(NodeExecutor):
                 tool_specs,
                 node,
             )
+            if text_tool_parsing and tool_specs:
+                response_obj = parse_text_tool_calls(response_obj, tool_specs)
 
             if response_obj.has_tool_calls():
                 response_message = self._handle_tool_calls(
@@ -129,6 +133,7 @@ class AgentNodeExecutor(NodeExecutor):
                     call_options,
                     response_obj,
                     tool_specs,
+                    text_tool_parsing=text_tool_parsing,
                 )
             else:
                 response_message = response_obj.message
@@ -479,6 +484,8 @@ class AgentNodeExecutor(NodeExecutor):
         call_options: Dict[str, Any],
         initial_response: ModelResponse,
         tool_specs: List[ToolSpec],
+        *,
+        text_tool_parsing: bool = False,
     ) -> Message:
         """Handle tool calls until completion or until the loop limit is reached."""
         assistant_message = initial_response.message
@@ -517,6 +524,8 @@ class AgentNodeExecutor(NodeExecutor):
                 tool_specs,
                 node,
             )
+            if text_tool_parsing and tool_specs:
+                follow_up_response = parse_text_tool_calls(follow_up_response, tool_specs)
             assistant_message = follow_up_response.message
 
     def _execute_tool_batch(

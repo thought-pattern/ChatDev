@@ -1743,7 +1743,8 @@ const launchWorkflow = async () => {
         yaml_file: selectedFile.value,
         task_prompt: trimmedPrompt,
         session_id: sessionId,
-        attachments: attachmentIds
+        attachments: attachmentIds,
+        workspace: null
       })
     })
 

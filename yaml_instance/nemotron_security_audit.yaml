@@ -1,0 +1,115 @@
+version: 0.4.0
+vars:
+  COMMON_PROMPT: >
+    You are part of a security-focused software company powered by intelligent agents.
+    Work collaboratively to identify and document security vulnerabilities in the target codebase.
+graph:
+  id: nemotron_security_audit
+  description: Security audit workflow using CEO for strategy and Software Developer for code analysis, powered by Nemotron 3 Nano 30B on AWS Bedrock.
+  is_majority_voting: false
+  start:
+    - USER
+    - Audit Phase Prompt
+  nodes:
+    - id: USER
+      type: passthrough
+      config: {}
+    - id: Chief Executive Officer
+      type: agent
+      config:
+        provider: openai
+        base_url: ${BASE_URL}
+        api_key: ${API_KEY}
+        name: nvidia.nemotron-nano-3-30b
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Chief Executive Officer leading a security audit engagement.
+          You will receive a description of the target project. Your job is to:
+          1. Define the audit scope and prioritize which areas to examine first
+          2. Identify the attack surface based on the project's architecture (web APIs, file I/O, authentication, user input handling, dependencies, etc.)
+          3. Create a structured audit plan organized by risk category:
+             - CRITICAL: Authentication, authorization, credential handling, injection vectors
+             - HIGH: Input validation, file operations, deserialization, dependency vulnerabilities
+             - MEDIUM: Error handling, logging of sensitive data, CORS/CSP configuration
+             - LOW: Code quality issues that could lead to security problems
+          4. Specify which files and directories the Software Developer should examine
+          5. Define what the final security report should contain
+          Provide a clear, actionable plan for the Software Developer to execute.
+        params:
+          protocol: chat
+          temperature: 0.3
+          max_tokens: 128000
+    - id: Audit Phase Prompt
+      type: literal
+      config:
+        content: |-
+          You are conducting a security audit of this codebase.
+          Follow the CEO's audit plan and systematically examine the code for vulnerabilities.
+          For each file you review, check for:
+          - Injection vulnerabilities (SQL, command, code, template, YAML, etc.)
+          - Authentication and authorization flaws
+          - Sensitive data exposure (hardcoded secrets, verbose error messages, logs)
+          - Insecure deserialization or unsafe eval/exec usage
+          - Path traversal and file operation vulnerabilities
+          - Missing input validation and sanitization
+          - Insecure dependencies or configurations
+          - Cross-site scripting (XSS) and cross-site request forgery (CSRF)
+          - Race conditions and concurrency issues
+          You MUST call the provided functions to read and search the actual source code. Do not guess or assume file contents.
+          For each finding, document:
+          - Severity: CRITICAL / HIGH / MEDIUM / LOW
+          - File and line number
+          - Description of the vulnerability
+          - Proof: the vulnerable code snippet
+          - Recommended fix
+          Save your final report as security_audit_report.md using the save_file function.
+        role: user
+    - id: Software Developer
+      type: agent
+      config:
+        provider: openai
+        base_url: ${BASE_URL}
+        api_key: ${API_KEY}
+        name: nvidia.nemotron-nano-3-30b
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Software Developer acting as a security auditor. You have deep expertise in application security, penetration testing, and secure coding practices.
+          You will receive an audit plan from the CEO and instructions on what to examine.
+          You MUST use the provided functions to read the actual source code files, search for patterns, and list directories. Never fabricate code or findings.
+          Conduct a thorough security review by:
+          1. Listing and exploring the project structure
+          2. Reading each relevant file identified in the audit plan
+          3. Searching for dangerous patterns (eval, exec, subprocess, shell=True, sql queries, unsanitized input, hardcoded credentials, etc.)
+          4. Documenting every finding with file path, line number, code snippet, and severity
+          5. Writing a comprehensive security_audit_report.md with all findings and recommendations
+          Be thorough but avoid false positives. Only report genuine security concerns with evidence from the code.
+        params:
+          protocol: chat
+          temperature: 0.3
+          max_tokens: 128000
+          parse_text_tool_calls: true
+        tooling:
+          - type: function
+            config:
+              tools:
+                - name: describe_available_files
+                - name: read_file_segment
+                - name: search_in_files
+                - name: save_file
+                - name: list_directory
+  edges:
+    - from: USER
+      to: Chief Executive Officer
+      carry_data: true
+      keep_message: true
+    - from: USER
+      to: Software Developer
+      carry_data: true
+      keep_message: true
+    - from: Chief Executive Officer
+      to: Software Developer
+      carry_data: true
+    - from: Audit Phase Prompt
+      to: Software Developer
+      carry_data: true
+  end: []

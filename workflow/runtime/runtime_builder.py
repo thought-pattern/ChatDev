@@ -1,6 +1,7 @@
 """Builder that assembles the runtime context for workflow execution."""
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from runtime.node.agent import ToolManager
@@ -28,7 +29,10 @@ class RuntimeBuilder:
         log_manager = LogManager(logger)
         token_tracker = TokenTracker(workflow_id=self.graph.name)
 
-        code_workspace = (self.graph.directory / "code_workspace").resolve()
+        if self.graph.workspace_override:
+            code_workspace = Path(self.graph.workspace_override).resolve()
+        else:
+            code_workspace = (self.graph.directory / "code_workspace").resolve()
         code_workspace.mkdir(parents=True, exist_ok=True)
         attachments_dir = code_workspace / "attachments"
         attachments_dir.mkdir(parents=True, exist_ok=True)
