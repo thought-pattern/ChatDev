@@ -169,10 +169,11 @@ def get_server_logger() -> StructuredLogger:
     """Get the global server logger instance."""
     global _server_logger
     if _server_logger is None:
-        log_file = os.getenv('SERVER_LOG_FILE', 'logs/server.log')
-        log_level_str = os.getenv('LOG_LEVEL', 'INFO').upper()
+        from utils.config import get_config
+        cfg = get_config()
+        log_level_str = cfg.server.log_level.upper()
         log_level = LogLevel[log_level_str]
-        _server_logger = StructuredLogger('server', log_level, log_file)
+        _server_logger = StructuredLogger('server', log_level, cfg.logging.server_log_file)
     return _server_logger
 
 
@@ -180,8 +181,9 @@ def get_workflow_logger(name: str = 'workflow') -> StructuredLogger:
     """Get a workflow logger instance."""
     global _workflow_logger
     if _workflow_logger is None:
-        log_file = os.getenv('WORKFLOW_LOG_FILE', f'logs/{name}.log')
-        log_level_str = os.getenv('LOG_LEVEL', 'INFO').upper()
+        from utils.config import get_config
+        cfg = get_config()
+        log_level_str = cfg.server.log_level.upper()
         log_level = LogLevel[log_level_str]
-        _workflow_logger = StructuredLogger(name, log_level, log_file)
+        _workflow_logger = StructuredLogger(name, log_level, cfg.logging.workflow_log_file)
     return _workflow_logger

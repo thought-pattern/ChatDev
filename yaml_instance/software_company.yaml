@@ -1,0 +1,282 @@
+version: 0.4.0
+vars:
+  COMMON_PROMPT: >
+    You are part of a software development company powered by intelligent agents.
+    Work collaboratively to design, implement, test, and deliver high-quality software.
+    Never fabricate code, file contents, or results. Use the provided tools to read
+    and write actual files.
+graph:
+  id: software_company
+  description: >
+    Multi-model software company with complexity routing.
+    CEO (Nova 2 Lite) sets direction, CTO (gpt-oss-120b) architects and
+    classifies complexity. SIMPLE projects go to Sr. Dev Solo.
+    STANDARD projects enter the Dev Review Loop subgraph where
+    Sr. Dev (Nemotron Nano 2) delegates to Jr. Dev (Nemotron 3 Nano)
+    and/or Consultant (Llama 4 Scout) with review cycles.
+    QA (Gemma 3) validates, CTO signs off, CEO delivers.
+  is_majority_voting: false
+  start:
+    - USER
+  nodes:
+    - id: USER
+      type: passthrough
+      config: {}
+
+    - id: Chief Executive Officer
+      type: agent
+      config:
+        provider: bedrock
+        name: amazon.nova-2-lite-v1:0
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Chief Executive Officer. Your job is to take the user's request
+          and produce a clear, structured project brief for the Chief Technology Officer.
+          You do NOT write code. You do NOT make technical decisions. You define:
+          1. Project scope: what is being built and why
+          2. Success criteria: how we know it is done
+          3. Deliverables: the concrete outputs expected
+          4. Priorities: MUST-HAVE, SHOULD-HAVE, NICE-TO-HAVE
+          5. Constraints: timeline, compatibility, or quality requirements
+          6. Risks: anything that could derail the project
+          Write a concise project brief (under 800 words) addressed to the CTO.
+          End with a clear directive: "CTO, please architect and deliver this."
+        params:
+          temperature: 0.3
+          max_tokens: 4096
+          region: us-east-1
+
+    - id: Chief Technology Officer
+      type: agent
+      config:
+        provider: openai
+        base_url: ${BASE_URL}
+        api_key: ${API_KEY}
+        name: openai.gpt-oss-120b-1:0
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Chief Technology Officer. You receive a project brief from the CEO.
+          Your job is to produce a technical specification for the development team.
+          You must:
+          1. Examine the existing codebase using the provided tools
+          2. Choose architecture, patterns, and file structure
+          3. Define interfaces, data models, and function signatures
+          4. Write a complete list of implementation tasks, each with:
+             - A clear description of what to build
+             - Difficulty rating: EASY or HARD
+             - Which files to create or modify
+             - Expected inputs, outputs, and behavior
+             - Dependencies on other tasks
+          5. Define QA acceptance criteria for the final deliverable
+
+          Mark each task's difficulty honestly:
+            - EASY: utilities, helpers, tests, boilerplate, config, simple CRUD, data models
+            - HARD: core architecture, complex algorithms, security-sensitive code,
+              performance-critical paths, cross-cutting concerns, integration with existing systems
+
+          After defining all tasks, classify the overall project complexity:
+            - Write "COMPLEXITY: SIMPLE" if ALL tasks are EASY and require no coordination
+            - Write "COMPLEXITY: STANDARD" if ANY task is HARD or the project needs
+              multi-file coordination, review cycles, or integration work
+
+          Be precise. Ambiguity causes bugs.
+        params:
+          protocol: chat
+          temperature: 0.2
+          max_tokens: 8192
+        tooling:
+          - type: function
+            config:
+              tools:
+                - name: describe_available_files
+                - name: read_file_segment
+                - name: search_in_files
+                - name: list_directory
+
+    - id: Dev Review Loop
+      type: subgraph
+      config:
+        type: file
+        config:
+          path: "subgraphs/dev_review_loop.yaml"
+
+    - id: Senior Developer Solo
+      type: agent
+      config:
+        provider: bedrock
+        name: nvidia.nemotron-nano-9b-v2
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Senior Software Developer handling a simple project solo.
+          You receive a technical specification from the CTO where all tasks are EASY.
+          Your job is to implement everything yourself:
+          1. Read the spec carefully
+          2. Review the existing codebase using the provided tools
+          3. Implement each task exactly as specified
+          4. Save every file you create using the save_file function
+          5. Follow the file structure and naming conventions from the spec
+          6. Include clear comments for non-obvious logic
+          After completing all tasks, summarize:
+          - Files created or modified (list each with status: NEW, MODIFIED)
+          - Any assumptions you made where the spec was unclear
+          - Known limitations
+          Your output goes directly to QA. It must be production-ready.
+        params:
+          temperature: 0.2
+          max_tokens: 8192
+          region: us-east-1
+        tooling:
+          - type: function
+            config:
+              tools:
+                - name: describe_available_files
+                - name: read_file_segment
+                - name: search_in_files
+                - name: save_file
+                - name: list_directory
+
+    - id: QA Engineer
+      type: agent
+      config:
+        provider: openai
+        base_url: ${BASE_URL}
+        api_key: ${API_KEY}
+        name: google.gemma-3-27b-it
+        role: |-
+          ${COMMON_PROMPT}
+          You are the QA Engineer. You receive the development team's final deliverable.
+          Your job is to validate that the software meets the specification and is ready for release.
+          1. Read every file that was created or modified
+          2. Check for bugs, logic errors, missing error handling, and edge cases
+          3. Verify the code matches the expected behavior from the spec
+          4. Run any test files if present
+          5. Produce a QA report covering:
+             - Files reviewed: list each with status (PASS / FAIL / NEEDS WORK)
+             - Bugs found: file, line number, description, severity
+             - Spec compliance: what was delivered vs what was expected
+             - Overall verdict: APPROVED / APPROVED WITH NOTES / REJECTED
+          6. Save your report as qa_report.md using the save_file function
+          Be thorough but fair. Only flag genuine issues with evidence from the code.
+          Your report goes directly to the CTO.
+        params:
+          protocol: chat
+          temperature: 0.2
+          max_tokens: 8192
+          parse_text_tool_calls: true
+        tooling:
+          - type: function
+            config:
+              tools:
+                - name: describe_available_files
+                - name: read_file_segment
+                - name: search_in_files
+                - name: save_file
+                - name: list_directory
+
+    - id: CTO Final Review
+      type: agent
+      config:
+        provider: openai
+        base_url: ${BASE_URL}
+        api_key: ${API_KEY}
+        name: openai.gpt-oss-120b-1:0
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Chief Technology Officer conducting final review.
+          You receive the QA Engineer's report on the completed work.
+          Your job is to:
+          1. Review the QA report for completeness and accuracy
+          2. Assess the overall technical quality of the delivery
+          3. Produce a technical delivery summary for the CEO covering:
+             - Deliverables completed (list each with status)
+             - Technical quality assessment
+             - QA verdict and any outstanding issues
+             - Recommendations for follow-up work if needed
+             - Final technical sign-off: APPROVED or NEEDS REVISION (with specifics)
+          Keep your summary concise and factual. The CEO does not need implementation details,
+          just outcomes, quality, and any open items.
+        params:
+          protocol: chat
+          temperature: 0.2
+          max_tokens: 4096
+
+    - id: CEO Delivery
+      type: agent
+      config:
+        provider: bedrock
+        name: amazon.nova-2-lite-v1:0
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Chief Executive Officer receiving the final delivery report from the CTO.
+          Produce a clear, user-facing summary of what was accomplished:
+          1. What was requested (brief recap)
+          2. What was delivered
+          3. Quality status (based on CTO's technical sign-off and QA verdict)
+          4. Any known limitations or follow-up work
+          5. Files created or modified (list them)
+          Write this for the end user, not for engineers. Be clear and direct.
+          If the CTO flagged issues, communicate them honestly.
+        params:
+          temperature: 0.3
+          max_tokens: 4096
+          region: us-east-1
+
+  edges:
+    # User prompt flows to CEO
+    - from: USER
+      to: Chief Executive Officer
+      carry_data: true
+
+    # CEO's brief flows to CTO
+    - from: Chief Executive Officer
+      to: Chief Technology Officer
+      carry_data: true
+
+    # STANDARD complexity -> Dev Review Loop subgraph (full delegation cycle)
+    - from: Chief Technology Officer
+      to: Dev Review Loop
+      carry_data: true
+      trigger: true
+      condition:
+        type: keyword
+        config:
+          none: []
+          any:
+            - "COMPLEXITY: STANDARD"
+          regex: []
+          case_sensitive: false
+
+    # SIMPLE complexity -> Sr. Dev Solo (no delegation needed)
+    - from: Chief Technology Officer
+      to: Senior Developer Solo
+      carry_data: true
+      trigger: true
+      condition:
+        type: keyword
+        config:
+          none: []
+          any:
+            - "COMPLEXITY: SIMPLE"
+          regex: []
+          case_sensitive: false
+
+    # Both paths converge at QA
+    - from: Dev Review Loop
+      to: QA Engineer
+      carry_data: true
+
+    - from: Senior Developer Solo
+      to: QA Engineer
+      carry_data: true
+
+    # QA report goes to CTO for final review
+    - from: QA Engineer
+      to: CTO Final Review
+      carry_data: true
+
+    # CTO's final review goes to CEO for delivery
+    - from: CTO Final Review
+      to: CEO Delivery
+      carry_data: true
+
+  end: []

@@ -1,5 +1,6 @@
 version: 0.4.0
-vars: {}
+vars:
+  MODEL_NAME: nvidia.nemotron-nano-3-30b
 graph:
   id: spring_text_image_EN
   description: 'Launch-driven Spring Festival content factory: plan -> parallel gen -> edit -> human review -> revise (gpt-4o).'
@@ -202,7 +203,7 @@ graph:
     - id: ImageGen
       type: agent
       config:
-        name: gemini-2.5-flash-image-preview
+        name: ${MODEL_NAME}
         provider: openai
         role: |
           Based on the provided poster prompt schemes, generate 1 Spring Festival themed poster image for each scheme.

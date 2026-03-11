@@ -3,11 +3,13 @@
 import subprocess
 import sys
 import os
-import signal
 from pathlib import Path
 
-BACKEND_PORT = 6400
-FRONTEND_PORT = 5173
+from utils.config import get_config
+
+_cfg = get_config()
+BACKEND_PORT = _cfg.server.port
+FRONTEND_PORT = _cfg.frontend.port
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 
 
@@ -26,7 +28,7 @@ def client():
     """Start the frontend development server."""
     print(f"Starting frontend on port {FRONTEND_PORT}...")
     env = os.environ.copy()
-    env["VITE_API_BASE_URL"] = f"http://localhost:{BACKEND_PORT}"
+    env["VITE_API_BASE_URL"] = _cfg.frontend.api_base_url
     subprocess.run(["npm", "run", "dev"], cwd=FRONTEND_DIR, shell=True, env=env)
 
 
@@ -38,7 +40,7 @@ def dev():
         os.environ["CHATDEV_WORKSPACE"] = workspace
     print("Starting backend and frontend servers...")
     env = os.environ.copy()
-    env["VITE_API_BASE_URL"] = f"http://localhost:{BACKEND_PORT}"
+    env["VITE_API_BASE_URL"] = _cfg.frontend.api_base_url
 
     procs = []
     try:

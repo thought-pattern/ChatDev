@@ -18,8 +18,12 @@ frontend/.vscode/
 # OS
 .DS_Store
 
-# Environment
-.env
+# Configuration (user-specific, copy from config.example.yaml)
+config.yaml
+
+# Lock files
+project-lock.json
+package-lock.json
 
 # Project Specific
 logs/

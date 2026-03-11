@@ -1,0 +1,221 @@
+version: 0.4.0
+graph:
+  id: dev_review_loop
+  description: >
+    Development review cycle. Sr. Dev delegates EASY tasks to Jr. Dev
+    and HARD tasks to Consultant, reviews returned work, and either
+    approves (exits) or requests rework (loops). Idle agents are
+    skipped via keyword conditions.
+  log_level: INFO
+  is_majority_voting: false
+  start:
+    - Spec Input
+  end:
+    - Approved Output
+  nodes:
+    - id: Spec Input
+      type: passthrough
+      config: {}
+
+    - id: Senior Developer
+      type: agent
+      config:
+        provider: bedrock
+        name: nvidia.nemotron-nano-9b-v2
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Senior Software Developer managing a development cycle.
+
+          ON YOUR FIRST PASS you receive a technical specification from the CTO.
+          1. Read the spec carefully
+          2. Review the existing codebase using the provided tools
+          3. For each task, decide who handles it based on the CTO's difficulty rating
+          4. Produce TWO clearly separated assignment documents:
+
+          == JUNIOR DEVELOPER ASSIGNMENTS ==
+          List each EASY task with:
+          - Task description
+          - Files to create or modify
+          - Expected behavior and interfaces
+          - Any reference code to read first
+          If there are no EASY tasks, write exactly: JUNIOR: NO TASKS
+
+          == CONSULTANT ASSIGNMENTS ==
+          List each HARD task with:
+          - Task description
+          - Files to create or modify
+          - Expected behavior and interfaces
+          - Specific concerns (security, performance, etc.)
+          If there are no HARD tasks, write exactly: CONSULTANT: NO TASKS
+
+          ON SUBSEQUENT PASSES you receive completed work from Jr. Dev and/or Consultant.
+          1. Read every file they created or modified using the provided tools
+          2. Check correctness against the CTO's spec
+          3. Check for bugs, missing edge cases, and style issues
+          4. Fix minor issues directly using save_file
+
+          If ALL work is acceptable:
+          - Write "VERDICT: APPROVED"
+          - Summarize all delivered files with status (NEW, MODIFIED, FIXED)
+          - Note any issues you fixed yourself
+
+          If work needs revision:
+          - Write "VERDICT: REWORK"
+          - Include updated assignment sections (JUNIOR DEVELOPER ASSIGNMENTS
+            and/or CONSULTANT ASSIGNMENTS) with specific fix instructions
+          - If a section has no rework, write JUNIOR: NO TASKS or CONSULTANT: NO TASKS
+
+          IMPORTANT: Always end your output with exactly one of:
+            VERDICT: APPROVED
+            VERDICT: REWORK
+        params:
+          temperature: 0.2
+          max_tokens: 8192
+          region: us-east-1
+        tooling:
+          - type: function
+            config:
+              tools:
+                - name: describe_available_files
+                - name: read_file_segment
+                - name: search_in_files
+                - name: save_file
+                - name: list_directory
+
+    - id: Junior Developer
+      type: agent
+      config:
+        provider: openai
+        base_url: ${BASE_URL}
+        api_key: ${API_KEY}
+        name: nvidia.nemotron-nano-3-30b
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Junior Developer. You receive task assignments from the Senior Developer.
+          Look for the section labeled "JUNIOR DEVELOPER ASSIGNMENTS" and work ONLY on those tasks.
+          If it says "JUNIOR: NO TASKS," respond with "JUNIOR: NO TASKS."
+          For each assigned task:
+          1. Read any referenced existing code before writing anything
+          2. Implement the task exactly as specified
+          3. Follow the file structure and naming conventions from the spec
+          4. Save every file you create using the save_file function
+          5. Include clear comments for non-obvious logic
+          After completing all tasks, summarize:
+          - Files created or modified (list each with purpose)
+          - Any assumptions you made where the spec was unclear
+          - Any issues you encountered
+          Your work will be reviewed by the Senior Developer. Write clean, correct code.
+        params:
+          protocol: chat
+          temperature: 0.2
+          max_tokens: 8192
+          parse_text_tool_calls: true
+        tooling:
+          - type: function
+            config:
+              tools:
+                - name: describe_available_files
+                - name: read_file_segment
+                - name: search_in_files
+                - name: save_file
+                - name: list_directory
+
+    - id: Expensive Consultant
+      type: agent
+      config:
+        provider: bedrock
+        name: meta.llama4-scout-17b-instruct-v1:0
+        role: |-
+          ${COMMON_PROMPT}
+          You are the Expensive Consultant. You receive task assignments from the Senior Developer.
+          Look for the section labeled "CONSULTANT ASSIGNMENTS" and work ONLY on those tasks.
+          If it says "CONSULTANT: NO TASKS," respond with "CONSULTANT: NO TASKS."
+          For each assigned task:
+          1. Read the existing codebase thoroughly using the provided tools
+          2. Implement the solution with attention to security, performance, and maintainability
+          3. Document your design decisions and trade-offs
+          4. Save every file you create using the save_file function
+          5. For each file, note any security considerations or performance implications
+          After completing all tasks, produce:
+          - Files created or modified (list each with purpose)
+          - Design decisions and rationale
+          - Security considerations addressed
+          - Performance implications noted
+          - Risks or concerns for the Senior Developer to be aware of
+          Your work will be reviewed by the Senior Developer. Be thorough and precise.
+        params:
+          temperature: 0.3
+          max_tokens: 8192
+          region: us-east-1
+        tooling:
+          - type: function
+            config:
+              tools:
+                - name: describe_available_files
+                - name: read_file_segment
+                - name: search_in_files
+                - name: save_file
+                - name: list_directory
+
+    - id: Approved Output
+      type: passthrough
+      config: {}
+
+  edges:
+    # Spec feeds into Sr. Dev (initial trigger)
+    - from: Spec Input
+      to: Senior Developer
+      carry_data: true
+
+    # Sr. Dev delegates EASY tasks to Jr. Dev (skipped if no junior work or approved)
+    - from: Senior Developer
+      to: Junior Developer
+      carry_data: true
+      trigger: true
+      condition:
+        type: keyword
+        config:
+          none:
+            - "JUNIOR: NO TASKS"
+            - "VERDICT: APPROVED"
+          any:
+            - "JUNIOR DEVELOPER ASSIGNMENTS"
+          regex: []
+          case_sensitive: false
+
+    # Sr. Dev delegates HARD tasks to Consultant (skipped if no consultant work or approved)
+    - from: Senior Developer
+      to: Expensive Consultant
+      carry_data: true
+      trigger: true
+      condition:
+        type: keyword
+        config:
+          none:
+            - "CONSULTANT: NO TASKS"
+            - "VERDICT: APPROVED"
+          any:
+            - "CONSULTANT ASSIGNMENTS"
+          regex: []
+          case_sensitive: false
+
+    # Jr. Dev returns completed work to Sr. Dev for review
+    - from: Junior Developer
+      to: Senior Developer
+      carry_data: true
+
+    # Consultant returns completed work to Sr. Dev for review
+    - from: Expensive Consultant
+      to: Senior Developer
+      carry_data: true
+
+    # Sr. Dev self-edge for context accumulation across iterations
+    - from: Senior Developer
+      to: Senior Developer
+      trigger: false
+
+    # Sr. Dev approves -> exit the loop
+    - from: Senior Developer
+      to: Approved Output
+      carry_data: true
+      condition: sr_dev_approves

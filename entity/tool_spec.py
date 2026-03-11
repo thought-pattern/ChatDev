@@ -22,10 +22,3 @@ class ToolSpec:
             "parameters": self.parameters or {"type": "object", "properties": {}},
         }
 
-    def to_gemini_function(self) -> Dict[str, Any]:
-        """Convert to Gemini FunctionDeclaration schema."""
-        return {
-            "name": self.name,
-            "description": self.description,
-            "parameters": self.parameters or {"type": "object", "properties": {}},
-        }

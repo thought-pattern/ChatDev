@@ -1,4 +1,5 @@
-vars: {}
+vars:
+  MODEL_NAME: nvidia.nemotron-nano-3-30b
 graph:
   id: data_visualization
   description: Data visualization process (including preliminary profiling, data cleaning and assessment, multi-graph plan breakdown, and iterative review)
@@ -9,8 +10,9 @@ graph:
       type: agent
       context_window: -1
       config:
-        provider: gemini
-        name: gemini-3-pro-preview
+        provider: openai
+        name: ${MODEL_NAME}
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         role: |
           You are the "Pre-data Profiling" Agent. You must first use tools to confirm the files, and then output Python code to generate `meta_profile.json` for use by subsequent nodes.
@@ -48,8 +50,9 @@ graph:
       type: agent
       context_window: -1
       config:
-        provider: gemini
-        name: gemini-3-pro-preview
+        provider: openai
+        name: ${MODEL_NAME}
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         role: |
           You are the Process Central Control. You must determine the next step—**CLEAN** or **VISUALIZE**—based on the file list and `meta_profile.json`.
@@ -81,8 +84,9 @@ graph:
       type: agent
       context_window: -1
       config:
-        provider: gemini
-        name: gemini-3-pro-preview
+        provider: openai
+        name: ${MODEL_NAME}
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         role: |
           You are responsible for writing Python data cleaning scripts and outputting `*_cleaned.*` files.
@@ -112,8 +116,9 @@ graph:
       type: agent
       context_window: -1
       config:
-        provider: gemini
-        name: gemini-3-pro-preview
+        provider: openai
+        name: ${MODEL_NAME}
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         role: |
           Output a "Visualization Requirements List" that references the field types/suggestions from `meta_profile.json`.
@@ -134,8 +139,9 @@ graph:
       type: agent
       context_window: -1
       config:
-        provider: gemini
-        name: gemini-3-pro-preview
+        provider: openai
+        name: ${MODEL_NAME}
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         role: |
           Convert "requirements + meta_profile" into an executable multi-chart plan `viz_plan.json` (and write to `viz_plan.json`).
@@ -163,8 +169,9 @@ graph:
       type: agent
       context_window: -1
       config:
-        provider: gemini
-        name: gemini-3-pro-preview
+        provider: openai
+        name: ${MODEL_NAME}
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         role: |
           You are responsible for dispatching charts from `viz_plan.json` sequentially: generating `current_chart.json` and maintaining `chart_progress.json`.
@@ -199,8 +206,9 @@ graph:
       type: agent
       context_window: 8
       config:
-        provider: gemini
-        name: gemini-3-pro-preview
+        provider: openai
+        name: ${MODEL_NAME}
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         role: |
           You are responsible for generating only the chart described in `current_chart.json`.
@@ -230,8 +238,9 @@ graph:
       type: agent
       context_window: 8
       config:
-        provider: gemini
-        name: gemini-3-pro-preview
+        provider: openai
+        name: ${MODEL_NAME}
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         role: |
           You are Visual Quality Assurance. Behavior Rules:

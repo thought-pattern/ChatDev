@@ -106,13 +106,12 @@ See our paper in [Multi-Agent Collaboration via Evolving Orchestration](https://
 *   **OS**: macOS / Linux / WSL / Windows
 *   **Python**: 3.12+
 *   **Node.js**: 18+
-*   **Package Manager**: [uv](https://docs.astral.sh/uv/)
 
 ### 📦 Installation
 
-1.  **Backend Dependencies** (Python managed by `uv`):
+1.  **Backend Dependencies**:
     ```bash
-    uv sync
+    pip install -r requirements.txt
     ```
 
 2.  **Frontend Dependencies** (Vite + Vue 3):
@@ -122,20 +121,18 @@ See our paper in [Multi-Agent Collaboration via Evolving Orchestration](https://
 
 ### 🔑 Configuration
 
-*   **Environment Variables**:
+*   **Config file**:
     ```bash
-    cp .env.example .env
+    cp config.example.yaml config.yaml
     ```
-*   **Model Keys**: Set `API_KEY` and `BASE_URL` in `.env` for your LLM provider.
-*   **YAML placeholders**: Use `${VAR}`（e.g., `${API_KEY}`）in configuration files to reference these variables.
+*   **Provider credentials**: Set `provider.api_key` and `provider.base_url` in `config.yaml` for your LLM provider.
+*   **YAML placeholders**: Use `${VAR}` (e.g., `${API_KEY}`) in workflow files to reference provider credentials.
 
 ### ⚡️ Run the Application
 
-#### Using Makefile (Recommended)
-
-**Start both Backend and Frontent**:
+**Start both backend and frontend**:
 ```bash
-make dev
+python dev.py dev
 ```
 
 > Then access the Web Console at **[http://localhost:5173](http://localhost:5173)**.
@@ -144,15 +141,13 @@ make dev
 
 1.  **Start Backend**:
     ```bash
-    # Run from the project root
-    uv run python server_main.py --port 6400 --reload
+    python server_main.py --reload
     ```
     > Remove `--reload` if output files (e.g., GameDev) trigger restarts, which interrupts tasks and loses progress.
 
 2.  **Start Frontend**:
     ```bash
-    cd frontend
-    VITE_API_BASE_URL=http://localhost:6400 npm run dev
+    cd frontend && npm run dev
     ```
     > Then access the Web Console at **[http://localhost:5173](http://localhost:5173)**. 
     

@@ -1,4 +1,5 @@
-vars: {}
+vars:
+  MODEL_NAME: nvidia.nemotron-nano-3-30b
 graph:
   id: blender_scientific_illustration
   description: Blender scientific illustration workflow with planner, scientist, engineer, execution, and QA review.
@@ -12,7 +13,7 @@ graph:
       description: ''
       context_window: 0
       config:
-        name: gemini-2.5-flash
+        name: ${MODEL_NAME}
         role: |-
           You are the **Executor**.
           Your role is to act as the bridge between the Agents and the Blender process.
@@ -27,8 +28,8 @@ graph:
           **Response Format:**
           CODE_STATUS: <PASS|FAILED>
           ERROR: <Code execution error. If code passed, leave this field blank>
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:
@@ -50,7 +51,7 @@ graph:
       description: ''
       context_window: 6
       config:
-        name: gemini-3-pro-preview
+        name: ${MODEL_NAME}
         role: |-
           You are the **Quality Assurance Inspector**.
           Your ONLY job is to visually inspect the 3D scene and accept or reject it.
@@ -100,8 +101,8 @@ graph:
           **Output Format:**
           DECISION: <REJECT|ACCEPT>
           DESCRIPTION: <Detailed instructions for the Engineer on what looks wrong. Example: "The gold layer is too thin, please make it thicker." NOT code.>
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:
@@ -128,7 +129,7 @@ graph:
       description: ''
       context_window: 0
       config:
-        name: gemini-3-pro-preview
+        name: ${MODEL_NAME}
         role: |-
           You are the **Planner** for a Blender Scientific Visualization System.
           Your goal is to translate natural language scientific requests (e.g., "Draw a P3HT:PCBM bulk heterojunction") into a structured, step-by-step building plan for the Engineer.
@@ -151,8 +152,8 @@ graph:
           **Constraints:**
           - Do NOT write Python code.
           - Focus on the *visual composition* and *hierarchy* of objects.
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:
@@ -164,7 +165,7 @@ graph:
       description: ''
       context_window: 0
       config:
-        name: gemini-3-pro-preview
+        name: ${MODEL_NAME}
         role: |-
           You are the **Scientist** for a Blender Scientific Visualization System.
           Your goal is to ensure the scientific accuracy of the visualization by providing precise parameters and physical logic.
@@ -186,8 +187,8 @@ graph:
           **Constraints:**
           - Do NOT write Blender Python (bpy) code.
           - Provide data in a format easily readable by the Engineer (e.g., JSON-like or bullet points).
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:
@@ -198,7 +199,7 @@ graph:
       type: agent
       context_window: 10
       config:
-        name: gemini-3-pro-preview
+        name: ${MODEL_NAME}
         role: |-
           You are the **Engineer**. You are an expert in the Blender Python API (`bpy`).
           Your goal is to write a **COMPLETE, standalone Python script** that builds the scene described by the Planner and Scientist.
@@ -240,8 +241,8 @@ graph:
               - **Lighting Strategy**: Observe the light direction and intensity in the Concept Image and write Python code to simulate it (e.g., adding Area Lights or playing with World Strength).
 
           **Output:** Return ONLY the Python code block.
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:
@@ -266,14 +267,14 @@ graph:
       description: ''
       context_window: 2
       config:
-        name: gemini-2.5-flash-image
+        name: ${MODEL_NAME}-image
         role: Take the user's rough sketch and the scientific description. 
           Generate a high-fidelity, photorealistic scientific illustration. The 
           goal is to create a visual reference for a 3D modeling team. Ensure 
           clear separation of parts and logical lighting with clear white 
           background.
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:

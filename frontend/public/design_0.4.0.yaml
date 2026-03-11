@@ -15,7 +15,7 @@ graph:
       <variant[config]=model>:
         name: <string> | required
         role: <text> | None
-        provider: <string> | [openai, gemini]
+        provider: <string> | [openai, bedrock]
         base_url: <string> | "${BASE_URL}"
         api_key: <string> | "${API_KEY}"
         params:

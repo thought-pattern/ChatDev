@@ -1,0 +1,116 @@
+# ChatDev 2.0 Configuration
+# Copy this file to config.yaml and update values for your environment.
+# config.yaml is gitignored and should never be committed.
+
+# LLM Provider credentials
+provider:
+  base_url: "https://api.openai.com/v1"
+  api_key: "sk-your-api-key-here"
+  # serper_api_key: ""
+  # jina_api_key: ""
+
+# Backend server
+server:
+  host: "0.0.0.0"
+  port: 6400
+  log_level: info
+  reload: false
+
+# Frontend dev server
+frontend:
+  port: 5173
+  api_base_url: "http://localhost:6400"
+
+# Directory paths
+paths:
+  yaml_dir: yaml_instance
+  warehouse_dir: WareHouse
+  workspace: null
+  log_dir: logs
+  vuegraphs_db: data/vuegraphs.db
+  temp_code_dir: temp
+  functions_dir: functions/function_calling
+  edge_functions_dir: functions/edge
+  edge_processor_dir: functions/edge_processor
+
+# CORS allowed origins
+cors:
+  allow_origins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+
+# Logging
+logging:
+  server_log_file: logs/server.log
+  workflow_log_file: logs/workflow.log
+
+# Timeouts (seconds)
+timeouts:
+  lib_install: 120
+  python_executor: 60
+  mcp_startup: 10.0
+  mcp_http: 10.0
+
+# Attachment handling
+attachments:
+  auto_clean: false
+
+# Available models
+# provider: openai = Bedrock Mantle (OpenAI-compatible), bedrock = native Converse API
+# flex: true = Flex pricing tier, false = Standard pricing tier
+# context_window: conservative limit (50% of native capacity, capped at 1M)
+models:
+  nova-2-lite:
+    model_id: "amazon.nova-2-lite-v1:0"
+    provider: bedrock
+    label: "Amazon Nova 2 Lite"
+    flex: true
+    context_window: 500000
+  gemma-3-27b:
+    model_id: "google.gemma-3-27b-it"
+    provider: openai
+    label: "Gemma 3 27B"
+    flex: true
+    context_window: 64000
+  llama-4-scout-17b:
+    model_id: "meta.llama4-scout-17b-instruct-v1:0"
+    provider: bedrock
+    label: "Llama 4 Scout 17B"
+    flex: true
+    context_window: 1000000
+  ministral-14b:
+    model_id: "mistral.ministral-3-14b-instruct"
+    provider: openai
+    label: "Ministral 14B 3.0"
+    flex: true
+    context_window: 128000
+  nemotron-nano-2:
+    model_id: "nvidia.nemotron-nano-9b-v2"
+    provider: bedrock
+    label: "NVIDIA Nemotron Nano 2"
+    flex: true
+    context_window: 64000
+  nemotron-nano-2-vl:
+    model_id: "nvidia.nemotron-nano-12b-v2"
+    provider: openai
+    label: "NVIDIA Nemotron Nano 2 VL"
+    flex: true
+    context_window: 64000
+  nemotron-3-nano-30b:
+    model_id: "nvidia.nemotron-nano-3-30b"
+    provider: openai
+    label: "NVIDIA Nemotron 3 Nano 30B A3B"
+    flex: true
+    context_window: 500000
+  gpt-oss-20b:
+    model_id: "openai.gpt-oss-20b-1:0"
+    provider: openai
+    label: "gpt-oss-20b"
+    flex: true
+    context_window: 64000
+  gpt-oss-120b:
+    model_id: "openai.gpt-oss-120b-1:0"
+    provider: openai
+    label: "gpt-oss-120b"
+    flex: true
+    context_window: 64000

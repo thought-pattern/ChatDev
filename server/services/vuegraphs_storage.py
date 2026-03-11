@@ -2,18 +2,19 @@
 SQLite-backed storage helpers for Vue graph editor payloads.
 """
 
-import os
 import sqlite3
 from pathlib import Path
 from typing import Optional
+
+from utils.config import get_config
 
 
 _INITIALIZED_PATHS: set[Path] = set()
 
 
 def _get_db_path() -> Path:
-    """Resolve the SQLite database path, allowing overrides via env."""
-    return Path(os.getenv("VUEGRAPHS_DB_PATH", "data/vuegraphs.db"))
+    """Resolve the SQLite database path from config."""
+    return Path(get_config().paths.vuegraphs_db)
 
 
 def _ensure_db_initialized() -> Path:

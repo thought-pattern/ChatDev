@@ -5,7 +5,7 @@ vars:
     Work collaboratively to identify and document security vulnerabilities in the target codebase.
 graph:
   id: nemotron_security_audit
-  description: Security audit workflow using CEO for strategy and Software Developer for code analysis, powered by Nemotron 3 Nano 30B on AWS Bedrock.
+  description: Security audit workflow using CEO (Nemotron 30B) for strategy and Software Developer (GPT-OSS 20B) for code analysis, on AWS Bedrock.
   is_majority_voting: false
   start:
     - USER
@@ -70,7 +70,7 @@ graph:
         provider: openai
         base_url: ${BASE_URL}
         api_key: ${API_KEY}
-        name: nvidia.nemotron-nano-3-30b
+        name: openai.gpt-oss-20b-1:0
         role: |-
           ${COMMON_PROMPT}
           You are the Software Developer acting as a security auditor. You have deep expertise in application security, penetration testing, and secure coding practices.

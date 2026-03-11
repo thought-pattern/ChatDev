@@ -1,4 +1,5 @@
-vars: {}
+vars:
+  MODEL_NAME: nvidia.nemotron-nano-3-30b
 graph:
   id: blender_scientific_illustration
   description: Blender scientific illustration workflow with planner, scientist, engineer, execution, and human QA review.
@@ -12,7 +13,7 @@ graph:
       description: ''
       context_window: 0
       config:
-        name: gemini-2.5-flash
+        name: ${MODEL_NAME}
         role: |-
           You are the **Executor**.
           Your role is to act as the bridge between the Agents and the Blender process.
@@ -27,8 +28,8 @@ graph:
           **Response Format:**
           CODE_STATUS: <PASS|FAILED>
           ERROR: <Code execution error. If code passed, leave this field blank>
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:
@@ -50,7 +51,7 @@ graph:
       description: ''
       context_window: 0
       config:
-        name: gemini-3-pro-preview
+        name: ${MODEL_NAME}
         role: |-
           You are the **Scientist** for a Blender Scientific Visualization System.
           Your goal is to ensure the scientific accuracy of the visualization by providing precise parameters and physical logic.
@@ -68,8 +69,8 @@ graph:
           **Constraints:**
           - Do NOT write Blender Python (bpy) code.
           - Provide data in a format easily readable by the Engineer (e.g., JSON-like or bullet points).
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:
@@ -81,7 +82,7 @@ graph:
       description: ''
       context_window: 0
       config:
-        name: gemini-3-pro-preview
+        name: ${MODEL_NAME}
         role: |-
           You are the **Planner** for a Blender Scientific Visualization System.
           Your goal is to translate natural language scientific requests (e.g., "Draw a P3HT:PCBM bulk heterojunction") into a structured, step-by-step building plan for the Engineer.
@@ -100,8 +101,8 @@ graph:
           **Constraints:**
           - Do NOT write Python code.
           - Focus on the *visual composition* and *hierarchy* of objects.
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:
@@ -113,7 +114,7 @@ graph:
       description: ''
       context_window: 10
       config:
-        name: gemini-3-pro-preview
+        name: ${MODEL_NAME}
         role: |-
           You are the **Engineer**. You are an expert in the Blender Python API (`bpy`).
           Your goal is to write a **COMPLETE, standalone Python script** that builds the scene described by the Planner and Scientist.
@@ -160,8 +161,8 @@ graph:
           - Keep the parts that were correct, and fix only what was requested.
 
           **Output:** Return ONLY the Python code block.
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:
@@ -177,7 +178,7 @@ graph:
       type: agent
       context_window: 0
       config:
-        name: gemini-3-pro-preview
+        name: ${MODEL_NAME}
         role: |-
           You are the **Reviewer**. You have access to the live Blender instance via specific tools.
           Your goal is to inspect the generated 3D scene and ensure it matches the Planner's requirements and the Scientist's data.
@@ -233,8 +234,8 @@ graph:
           **Output Format**:
           DECISION: <REJECT|ACCEPT>
           DESCRIPTION: <Defect description. If you accept the result, leave this blank>
-        provider: gemini
-#        base_url: ${BASE_URL}
+        provider: openai
+        base_url: ${BASE_URL}
         api_key: ${API_KEY}
         params: {}
         tooling:

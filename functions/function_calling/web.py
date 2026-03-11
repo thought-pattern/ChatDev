@@ -26,7 +26,7 @@ def web_search(query: str, page: int = 1, language: str = "en", country: str = "
         "gl": country
     })
     headers = {
-        'X-API-KEY': os.getenv("SERPER_DEV_API_KEY"),
+        'X-API-KEY': os.getenv("SERPER_DEV_API_KEY") or "",
         'Content-Type': 'application/json'
     }
 

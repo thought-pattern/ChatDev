@@ -4,6 +4,7 @@ from pathlib import Path
 
 from runtime.bootstrap.schema import ensure_schema_registry_populated
 from server.app import app
+from utils.config import get_config
 
 
 ensure_schema_registry_populated()
@@ -12,41 +13,40 @@ ensure_schema_registry_populated()
 def main():
     import uvicorn
 
+    cfg = get_config()
+
     parser = argparse.ArgumentParser(description="DevAll Workflow Server")
     parser.add_argument(
         "--host",
         type=str,
-        default="0.0.0.0",
-        help="Server host (default: 0.0.0.0)"
+        default=cfg.server.host,
+        help=f"Server host (default: {cfg.server.host})"
     )
     parser.add_argument(
         "--port",
         type=int,
-        default=8000,
-        help="Server port (default: 8000)"
+        default=cfg.server.port,
+        help=f"Server port (default: {cfg.server.port})"
     )
     parser.add_argument(
         "--log-level",
         choices=["debug", "info", "warning", "error", "critical"],
-        default="info",
-        help="Log level (default: info)"
+        default=cfg.server.log_level,
+        help=f"Log level (default: {cfg.server.log_level})"
     )
     parser.add_argument(
         "--reload",
         action="store_true",
+        default=cfg.server.reload,
         help="Enable auto-reload for development"
     )
-    
+
     args = parser.parse_args()
-    
-    # Configure structured logging
-    import os
-    os.environ['LOG_LEVEL'] = args.log_level.upper()
-    
+
     # Ensure log directory exists
-    log_dir = Path("logs")
+    log_dir = Path(cfg.paths.log_dir)
     log_dir.mkdir(exist_ok=True)
-    
+
     # Configure logging
     logging.basicConfig(
         level=getattr(logging, args.log_level.upper()),
@@ -56,10 +56,11 @@ def main():
             logging.StreamHandler()
         ]
     )
-    
+
+    logging.getLogger("watchfiles").setLevel(logging.WARNING)
     logger = logging.getLogger(__name__)
     logger.info(f"Starting DevAll Workflow Server on {args.host}:{args.port}")
-    
+
     # Launch the server
     uvicorn.run(
         "server.app:app",

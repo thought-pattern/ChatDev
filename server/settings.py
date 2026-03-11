@@ -1,8 +1,11 @@
 """Shared server configuration constants."""
 
-import os
 from pathlib import Path
 
-YAML_DIR = Path("yaml_instance")
-WARE_HOUSE_DIR = Path("WareHouse")
-DEFAULT_WORKSPACE = os.environ.get("CHATDEV_WORKSPACE", None)
+from utils.config import get_config
+
+_cfg = get_config()
+
+YAML_DIR = Path(_cfg.paths.yaml_dir)
+WARE_HOUSE_DIR = Path(_cfg.paths.warehouse_dir)
+DEFAULT_WORKSPACE = _cfg.paths.workspace

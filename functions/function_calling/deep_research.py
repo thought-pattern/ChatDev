@@ -3,11 +3,10 @@
 import json
 import re
 from pathlib import Path
-from typing import Annotated, Any, Dict, List, Optional, Tuple
+from typing import Annotated, Any, Dict, List, Tuple
 
 from filelock import FileLock
 
-from entity.messages import MessageBlock, MessageBlockType
 from functions.function_calling.file import FileToolContext
 from utils.function_catalog import ParamMeta
 
@@ -521,125 +520,12 @@ def report_del_chapter(
 
     with FileLock(report_lock):
         lines = _read_report_lines(report_file)
-        
+
         start, end = _find_chapter_range(lines, title)
         if start == -1:
             return f"Chapter '{title}' not found."
-            
+
         del lines[start:end]
-        
+
         _save_report(report_file, lines)
     return f"Deleted chapter '{title}'"
-
-def report_export_pdf(
-    _context: Dict[str, Any] | None = None,
-) -> List[MessageBlock]:
-    """
-    Export the report to PDF.
-    """
-    ctx = FileToolContext(_context)
-    _, report_file = _get_files(ctx)
-    _, report_lock = _get_locks(ctx)
-
-    with FileLock(report_lock):
-        if not report_file.exists():
-            raise FileNotFoundError("Report file does not exist.")
-        text = report_file.read_text(encoding="utf-8")
-
-    text = re.sub(r"([^\n])\n(#{1,6}\s)", r"\1\n\n\2", text)
-    text = re.sub(r"(?m)^(?!\s*(?:[*+-]|\d+\.)\s)(.+)\n(\s*(?:[*+-]|\d+\.)\s)", r"\1\n\n\2", text)
-
-    try:
-        import markdown
-        from xhtml2pdf import pisa
-    except ImportError:
-        raise ImportError(
-            "Error: strict dependencies 'markdown' and 'xhtml2pdf' are missing."
-        )
-
-    pdf_file = report_file.with_suffix(".pdf")
-
-    # Convert to HTML
-    extensions = ["extra", "codehilite", "nl2br", "tables"]
-    html_content = markdown.markdown(text, extensions=extensions)
-
-    styled_html = f"""
-        <html>
-        <head>
-            <style>
-                @page {{
-                    size: A4;
-                    margin: 2cm;
-                }}
-                body {{ 
-                    font-family: sans-serif; 
-                    line-height: 1.6; 
-                    font-size: 10pt;
-                    word-wrap: break-word; 
-                    word-break: break-all;
-                }}
-                h1, h2, h3 {{ 
-                    color: #2c3e50; 
-                    margin-top: 25px; /* Add spacing above the title */
-                    margin-bottom: 15px; 
-                    border-bottom: 1px solid #eee; /* Add an underline to the main title for clarity */
-                    padding-bottom: 5px;
-                }}
-
-                /* --- Table style fixes --- */
-                table {{
-                    width: 100%;
-                    border-collapse: collapse;
-                    margin-bottom: 20px;
-                    border: 1px solid #ddd;
-                }}
-                th, td {{
-                    border: 1px solid #ddd; /* Explicitly add borders */
-                    padding: 8px;
-                    text-align: left;
-                    vertical-align: top;
-                }}
-                th {{
-                    background-color: #f2f2f2;
-                    font-weight: bold;
-                    color: #333;
-                }}
-                /* ------------------ */
-
-                code {{ background-color: #f4f4f4; padding: 2px 5px; border-radius: 3px; font-family: monospace; }}
-                pre {{ background-color: #f4f4f4; padding: 10px; border-radius: 5px; overflow-x: auto; white-space: pre-wrap; }}
-                ul, ol {{ margin-top: 8px; margin-bottom: 8px; padding-left: 20px; }}
-                li {{ margin-bottom: 4px; }}
-                blockquote {{ border-left: 4px solid #ccc; padding-left: 10px; color: #666; margin: 10px 0; }}
-            </style>
-        </head>
-        <body>
-            {html_content}
-        </body>
-        </html>
-        """
-
-    # Convert to PDF
-    try:
-        with open(pdf_file, "wb") as f:
-            pisa_status = pisa.CreatePDF(styled_html, dest=f)
-
-        if pisa_status.err:
-            raise RuntimeError("Failed to generate PDF: xhtml2pdf error")
-    except Exception as e:
-        raise RuntimeError(f"Failed to generate PDF: {e}")
-
-    record = ctx.attachment_store.register_file(
-        pdf_file,
-        kind=MessageBlockType.FILE,
-        display_name=pdf_file.name,
-        mime_type="application/pdf",
-        copy_file=False,
-        persist=False,
-        deduplicate=True,
-        extra={
-            "source": "generated_report",
-            "workspace_path": str(pdf_file),
-        },
-    )
-    return [record.as_message_block()]

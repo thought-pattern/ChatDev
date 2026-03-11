@@ -10,7 +10,7 @@ from entity.configs.node.subgraph import SubgraphFileConfig, SubgraphInlineConfi
 from workflow.cycle_manager import CycleManager
 from workflow.subgraph_loader import load_subgraph_config
 from workflow.topology_builder import GraphTopologyBuilder
-from utils.env_loader import build_env_var_map
+from utils.config import get_config
 from utils.vars_resolver import resolve_mapping_with_vars
 from workflow.graph_context import GraphContext
 
@@ -92,7 +92,7 @@ class GraphManager:
 
         resolve_mapping_with_vars(
             config_payload,
-            env_lookup=build_env_var_map(),
+            env_lookup=get_config().env_var_map(),
             vars_map=combined_vars,
             path=f"subgraph[{node_id}]",
         )

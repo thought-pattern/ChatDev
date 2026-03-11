@@ -46,3 +46,11 @@ def should_stop_loop(data: str) -> bool:
     if verdict is None:
         return False
     return verdict in {"STOP", "DONE"}
+
+
+def sr_dev_approves(data: str) -> bool:
+    """Return True when the Senior Developer approves the delivered work."""
+    verdict = _extract_verdict(data)
+    if verdict is None:
+        return False
+    return verdict == "APPROVED"
