@@ -1,0 +1,66 @@
+graph:
+  id: self_organizing_demo
+  start_nodes: [TASK]
+  end_nodes: [ORCHESTRATOR]
+
+  nodes:
+    - id: TASK
+      type: passthrough
+      config: {}
+
+    - id: ORCHESTRATOR
+      type: orchestrator
+      config:
+        provider: bedrock
+        name: nvidia.nemotron-nano-3-30b
+        max_nodes: 15
+        max_depth: 8
+        allow_cycles: true
+        max_cycle_iterations: 5
+        timeout_seconds: 600
+        replan_on_failure: true
+        catalog:
+          - name: developer
+            description: "Writes production-quality code"
+            provider: bedrock
+            model_name: nvidia.nemotron-nano-3-30b
+            role_template: |
+              You are a senior developer. Write clean, tested code.
+              Respond in Markdown with code blocks.
+            tools:
+              - type: function
+                config:
+                  tools:
+                    - name: save_file
+                    - name: read_file_segment
+            max_instances: 3
+
+          - name: reviewer
+            description: "Reviews code for bugs and quality"
+            provider: bedrock
+            model_name: nvidia.nemotron-nano-3-30b
+            role_template: |
+              You are a code reviewer. Find bugs and quality issues.
+              Respond with APPROVED if code is good.
+            tools:
+              - type: function
+                config:
+                  tools:
+                    - name: read_file_segment
+            max_instances: 2
+
+          - name: architect
+            description: "Designs system architecture"
+            provider: bedrock
+            model_name: nvidia.nemotron-nano-3-30b
+            role_template: |
+              You are a software architect. Design clear, scalable
+              system architectures. Respond in Markdown.
+            tools: []
+            max_instances: 1
+
+  edges:
+    - from: TASK
+      to: ORCHESTRATOR
+      trigger: true
+      carry_data: true
